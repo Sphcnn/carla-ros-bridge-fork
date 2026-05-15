@@ -53,10 +53,8 @@ class StopSignDetector(Node):
             if self.count_img % self.threshold_img != 0:
                 return
 
-            img = self.bridge.imgmsg_to_cv2(msg, "rgb8")
-            img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-            container = analysis(img)
-            result, img = container[0], container[1]
+            img = self.bridge.imgmsg_to_cv2(msg, "bgr8")
+            result, img, details = analysis(img)
 
             if result:
                 if self.count_stop < self.threshold_stop:
@@ -71,21 +69,18 @@ class StopSignDetector(Node):
                     self.enable = False
                     self.count_stop = 0
 
-                    stop_msg = Bool(data=True)
-                    self.stop_pub.publish(stop_msg)
-
+                    self.stop_pub.publish(Bool(data=True))
                     self.timer = self.create_timer(self.brake_wait_duration, self.end_waiting)
             else:
                 self.count_stop = 0
 
             if SHOW:
                 cv2.imshow('Cropped Image', img)
-                cv2.waitKey(0)
+                cv2.waitKey(1)
                 cv2.destroyAllWindows()
 
     def end_waiting(self):
-        stop_msg = Bool(data=False)
-        self.stop_pub.publish(stop_msg)
+        self.stop_pub.publish(Bool(data=False))
 
         self.is_waiting = False
         self.enable = True
